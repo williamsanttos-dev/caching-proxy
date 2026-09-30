@@ -1,23 +1,49 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 
 class RequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain")
-        self.end_headers()
+        self.forward()
 
-        self.wfile.write(b"Hello, World!")
+    def forward(self):
+        try:
+            method = self.command
+            path = self.path
+            headers = self.headers
 
-    def do_GET(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain")
-        self.end_headers()
+            url = self.server.origin + path
 
-        self.path == "/test"
+            request = Request(
+                url,
+                headers={
+                    "User-Agent": "curl/8.0",
+                    "Accept": "*/*",
+                },
+                method=method,
+            )
 
-        self.wfile.write(b"OK\n")
+            response = urlopen(request)
+
+            self.send_response(response.status)
+
+            for key, value in response.headers.items():
+                self.send_header(key, value)
+
+            self.end_headers()
+
+            body = response.read()
+            self.wfile.write(body)
+        except HTTPError as e:
+            print("status:", e.code)
+            print("headers:", e.headers)
+            print("body:", e.read().decode())
+            self.send_response(e.code)
+            self.end_headers()
+        except Exception as e:
+            print(e)
 
 
 class CachingServer(HTTPServer):
