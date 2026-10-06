@@ -7,6 +7,8 @@ from datetime import datetime
 class RequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
+        self.server.cache.cleanup()
+
         cache_key = self.path
 
         value = self.server.cache.get(cache_key)
@@ -20,6 +22,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             # cleanup - lazy expiration
             self.server.cache.delete(cache_key)
             self.forward()
+            return
 
         self.send_response(200)
         self.send_header("X-Cache", "HIT")
