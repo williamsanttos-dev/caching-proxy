@@ -1,6 +1,7 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from datetime import datetime
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -9,17 +10,21 @@ class RequestHandler(BaseHTTPRequestHandler):
         cache_key = self.path
 
         value = self.server.cache.get(cache_key)
+
         if value == None:
-            print("CACHE MISS")
             self.forward()
             return
 
-        print("CACHE HIT")
+        dt = datetime.now()
+        if dt > value[1]:
+            # cleanup - lazy expiration
+            self.server.cache.delete(cache_key)
+            self.forward()
 
         self.send_response(200)
         self.send_header("X-Cache", "HIT")
         self.end_headers()
-        self.wfile.write(value)
+        self.wfile.write(value[0])
 
     def forward(self):
         try:
@@ -49,6 +54,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.end_headers()
 
             body = response.read()
+
             self.server.cache.set(self.path, body)
             self.wfile.write(body)
         except HTTPError as e:

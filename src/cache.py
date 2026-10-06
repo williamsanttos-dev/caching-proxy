@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 
 class Cache(ABC):
@@ -8,7 +9,7 @@ class Cache(ABC):
         pass
 
     @abstractmethod
-    def set(self, key, value):
+    def set(self, key, value, ttl):
         pass
 
     def delete(self, key):
@@ -26,7 +27,10 @@ class InMemoryCache(Cache):
         return self.data.get(key)
 
     def set(self, key, value):
-        self.data[key] = value
+        TTL = 60 * 1000  # 1 min de ttl
+        dt_ms = (datetime.now().timestamp()) * 1000
+        expires_at = datetime.fromtimestamp((dt_ms + TTL) / 1000)
+        self.data[key] = (value, expires_at)
 
     def delete(self, key):
         return self.data.pop(key)
