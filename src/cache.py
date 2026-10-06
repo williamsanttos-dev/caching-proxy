@@ -14,6 +14,9 @@ class Cache(ABC):
     def delete(self, key):
         pass
 
+    def clear(self):
+        pass
+
 
 class InMemoryCache(Cache):
     def __init__(self):
@@ -27,3 +30,6 @@ class InMemoryCache(Cache):
 
     def delete(self, key):
         return self.data.pop(key)
+
+    def clear(self):
+        self.data = {}

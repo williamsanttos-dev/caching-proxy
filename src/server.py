@@ -17,6 +17,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         print("CACHE HIT")
 
         self.send_response(200)
+        self.send_header("X-Cache", "HIT")
         self.end_headers()
         self.wfile.write(value)
 
@@ -44,6 +45,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             for key, value in response.headers.items():
                 self.send_header(key, value)
 
+            self.send_header("X-Cache", "MISS")
             self.end_headers()
 
             body = response.read()
