@@ -7,27 +7,24 @@ from datetime import datetime
 class RequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
-        self.server.cache.cleanup()
-
         cache_key = self.path
 
-        value = self.server.cache.get(cache_key)
+        node = self.server.cache.get(cache_key)
 
-        if value == None:
+        if node == None:
             self.forward()
             return
 
-        dt = datetime.now()
-        if dt > value[1]:
+        if datetime.now() > node.expires_at:
             # cleanup - lazy expiration
-            self.server.cache.delete(cache_key)
+            self.server.cleanup()
             self.forward()
             return
 
         self.send_response(200)
         self.send_header("X-Cache", "HIT")
         self.end_headers()
-        self.wfile.write(value[0])
+        self.wfile.write(node.value)
 
     def forward(self):
         try:
